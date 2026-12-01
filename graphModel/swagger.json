@@ -595,9 +595,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Request completed successfully."
-          },
           "202": {
             "description": "Request accepted, job execution is in progress.\n\n---\n**Headers:**\n\n**Location** `string` - The URL to the job instance resource.\n\n**Retry-After** `integer` - The number of seconds the client should wait before polling the job status for the first time. Clients must use this value to determine when to check the job status and should wait at least this many seconds before the first status poll."
           },
