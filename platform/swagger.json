@@ -2118,7 +2118,7 @@
     "/workspaces/{workspaceId}/items/{itemId}/jobs/{jobType}/instances": {
       "post": {
         "summary": "Run on-demand item job instance.",
-        "description": "> [!NOTE]\n> The URL for this API has been updated to include the job type as part of the path, replacing the previous use of a query parameter. For backward compatibility, invocations using the query parameter are still supported.\n\n## Required Delegated Scopes\n\n For item APIs use these scope types: \n- Generic scope: Item.Execute.All \n- Specific scope: *itemType*.Execute.All (for example: Notebook.Execute.All) \n\n for more information about scopes, see: [scopes article](/rest/api/fabric/articles/scopes).\n\n## Microsoft Entra supported identities\n\nThis API supports the Microsoft [identities](/rest/api/fabric/articles/identity-support) listed in this section.\n\n| Identity | Support |\n|-|-|\n| User | Yes |\n| [Service principal](/entra/identity-platform/app-objects-and-service-principals#service-principal-object) and [Managed identities](/entra/identity/managed-identities-azure-resources/overview) | Yes |\n\n## Interface",
+        "description": "> [!NOTE]\n> The URL for this API has been updated to include the job type as part of the path, replacing the previous use of a query parameter. For backward compatibility, invocations using the query parameter are still supported.\n\n## Permissions\n\nThe caller must have *execute* permissions for the item.\n\n## Required Delegated Scopes\n\nFor item APIs, use one of the following scope types:\n- Generic scope: Item.Execute.All\n- Specific scope: *itemType*.Execute.All (for example: Notebook.Execute.All)\n\nFor more information about scopes, see: [scopes article](/rest/api/fabric/articles/scopes).\n\n## Microsoft Entra supported identities\n\nThis API supports the Microsoft [identities](/rest/api/fabric/articles/identity-support) listed in this section.\n\n| Identity | Support |\n|-|-|\n| User | Yes |\n| [Service principal](/entra/identity-platform/app-objects-and-service-principals#service-principal-object) and [Managed identities](/entra/identity/managed-identities-azure-resources/overview) | Yes |\n\n## Interface",
         "tags": [
           "JobScheduler"
         ],
@@ -12146,6 +12146,445 @@
         "x-ms-examples": {
           "Set workspace outbound access protection gateway rule for example": {
             "$ref": "./examples/platform/SetWorkspaceOutboundGateways.json"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspaceId}/networking/communicationPolicy/outbound/ipFirewallRules": {
+      "get": {
+        "summary": "Lists outbound IP firewall rules for the specified workspace.",
+        "description": "> [!NOTE]\n> Outbound IP Firewall Rules is currently in Preview ([learn more](/fabric/fundamentals/preview)).\n\nThis API supports [pagination](/rest/api/fabric/articles/pagination).\n\nReturns the outbound IP firewall rules configured on the specified workspace's outbound communication policy.\n\n## Permissions\n\nThe caller must have *viewer* or higher workspace role.\n\n## Required Delegated Scopes\n\nWorkspace.Read.All or Workspace.ReadWrite.All\n\n## Limitations\n\n- Outbound access protection must be enabled on the workspace. The workspace's network communication policy must have `outbound.publicAccessRules.defaultAction` set to `Deny`.\n\n## Microsoft Entra supported identities\n\nThis API supports the Microsoft [identities](/rest/api/fabric/articles/identity-support) listed in this section.\n\n| Identity | Support |\n|-|-|\n| User | Yes |\n| [Service principal](/entra/identity-platform/app-objects-and-service-principals#service-principal-object) and [Managed identities](/entra/identity/managed-identities-azure-resources/overview) | Yes |\n\n## Interface",
+        "tags": [
+          "Workspaces"
+        ],
+        "operationId": "Workspaces_ListOutboundIpFirewallRules",
+        "x-ms-pageable": {
+          "nextLinkName": "continuationUri"
+        },
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "description": "The workspace ID.",
+            "type": "string",
+            "format": "uuid",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "continuationToken",
+            "description": "A token for retrieving the next page of results.",
+            "type": "string",
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "include",
+            "description": "A list of additional properties to include in the response. Multiple values can be specified as comma-separated values.",
+            "type": "array",
+            "collectionFormat": "csv",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Status"
+              ],
+              "x-ms-enum": {
+                "name": "OutboundIpFirewallRuleIncludeOption",
+                "modelAsString": true,
+                "values": [
+                  {
+                    "value": "Status",
+                    "description": "Includes the enforcement status and, when enforcement failed, the enforcement error code."
+                  }
+                ]
+              }
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "schema": {
+              "$ref": "./definitions/outboundIpFirewallRule.json#/definitions/OutboundIpFirewallRules"
+            }
+          },
+          "429": {
+            "description": "The service rate limit was exceeded. The server returns a `Retry-After` header indicating, in seconds, how long the client must wait before sending additional requests.",
+            "x-ms-error-response": true,
+            "headers": {
+              "Retry-After": {
+                "type": "integer",
+                "description": "The number of seconds to wait before retrying the request."
+              }
+            },
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "Common error codes:\n\n* InvalidOutboundIpFirewallRule - The request contains an invalid outbound IP firewall rule value.",
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "x-ms-examples": {
+          "List outbound IP firewall rules example": {
+            "$ref": "./examples/platform/ListOutboundIpFirewallRules.json"
+          }
+        }
+      },
+      "post": {
+        "summary": "Creates an outbound IP firewall rule for the specified workspace.",
+        "description": "> [!NOTE]\n> Outbound IP Firewall Rules is currently in Preview ([learn more](/fabric/fundamentals/preview)).\n\nCreates an outbound IP firewall rule on the specified workspace's outbound communication policy. The rule is available immediately, while network enforcement proceeds asynchronously and is reflected by the returned `status`.\n\n## Permissions\n\nThe caller must have *admin* workspace role.\n\n## Required Delegated Scopes\n\nWorkspace.ReadWrite.All\n\n## Limitations\n\n- Outbound access protection must be enabled on the workspace. The workspace's network communication policy must have `outbound.publicAccessRules.defaultAction` set to `Deny`.\n\n## Microsoft Entra supported identities\n\nThis API supports the Microsoft [identities](/rest/api/fabric/articles/identity-support) listed in this section.\n\n| Identity | Support |\n|-|-|\n| User | Yes |\n| [Service principal](/entra/identity-platform/app-objects-and-service-principals#service-principal-object) and [Managed identities](/entra/identity/managed-identities-azure-resources/overview) | Yes |\n\n## Interface",
+        "tags": [
+          "Workspaces"
+        ],
+        "operationId": "Workspaces_CreateOutboundIpFirewallRule",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "description": "The workspace ID.",
+            "type": "string",
+            "format": "uuid",
+            "required": true
+          },
+          {
+            "in": "body",
+            "name": "createOutboundIpFirewallRuleRequest",
+            "description": "The request payload for creating an outbound IP firewall rule.",
+            "schema": {
+              "$ref": "./definitions/outboundIpFirewallRule.json#/definitions/CreateOutboundIpFirewallRuleRequest"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Request completed successfully.\n\n---\n**Headers:**\n\n**Location** `string` - The URL of the created outbound IP firewall rule.",
+            "schema": {
+              "$ref": "./definitions/outboundIpFirewallRule.json#/definitions/OutboundIpFirewallRule"
+            }
+          },
+          "429": {
+            "description": "The service rate limit was exceeded. The server returns a `Retry-After` header indicating, in seconds, how long the client must wait before sending additional requests.",
+            "x-ms-error-response": true,
+            "headers": {
+              "Retry-After": {
+                "type": "integer",
+                "description": "The number of seconds to wait before retrying the request."
+              }
+            },
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "Common error codes:\n\n* InvalidOutboundIpFirewallRule - The request contains an invalid host, port specification, or type and host combination.\n\n* OutboundIpFirewallRuleAlreadyExists - A rule for the same normalized host already exists.",
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "x-ms-examples": {
+          "Create an outbound IP firewall rule example": {
+            "$ref": "./examples/platform/CreateOutboundIpFirewallRule.json"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspaceId}/networking/communicationPolicy/outbound/ipFirewallRules/bulkCreate": {
+      "post": {
+        "summary": "Creates multiple outbound IP firewall rules for the specified workspace.",
+        "description": "> [!NOTE]\n> Outbound IP Firewall Rules is currently in Preview ([learn more](/fabric/fundamentals/preview)).\n\nCreates multiple outbound IP firewall rules in an all-or-nothing batch. If any rule is invalid, duplicates another rule in the batch, or conflicts with an existing rule, the entire batch is rejected and no rules are created. Each rule is available immediately, while network enforcement proceeds asynchronously and is reflected by its returned `status`.\n\n## Permissions\n\nThe caller must have *admin* workspace role.\n\n## Required Delegated Scopes\n\nWorkspace.ReadWrite.All\n\n## Limitations\n\n- Outbound access protection must be enabled on the workspace. The workspace's network communication policy must have `outbound.publicAccessRules.defaultAction` set to `Deny`.\n\n## Microsoft Entra supported identities\n\nThis API supports the Microsoft [identities](/rest/api/fabric/articles/identity-support) listed in this section.\n\n| Identity | Support |\n|-|-|\n| User | Yes |\n| [Service principal](/entra/identity-platform/app-objects-and-service-principals#service-principal-object) and [Managed identities](/entra/identity/managed-identities-azure-resources/overview) | Yes |\n\n## Interface",
+        "tags": [
+          "Workspaces"
+        ],
+        "operationId": "Workspaces_CreateOutboundIpFirewallRules",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "description": "The workspace ID.",
+            "type": "string",
+            "format": "uuid",
+            "required": true
+          },
+          {
+            "in": "body",
+            "name": "createOutboundIpFirewallRulesRequest",
+            "description": "The request payload for creating multiple outbound IP firewall rules.",
+            "schema": {
+              "$ref": "./definitions/outboundIpFirewallRule.json#/definitions/CreateOutboundIpFirewallRulesRequest"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Request completed successfully.",
+            "schema": {
+              "$ref": "./definitions/outboundIpFirewallRule.json#/definitions/CreateOutboundIpFirewallRulesResult"
+            }
+          },
+          "429": {
+            "description": "The service rate limit was exceeded. The server returns a `Retry-After` header indicating, in seconds, how long the client must wait before sending additional requests.",
+            "x-ms-error-response": true,
+            "headers": {
+              "Retry-After": {
+                "type": "integer",
+                "description": "The number of seconds to wait before retrying the request."
+              }
+            },
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "Common error codes:\n\n* InvalidOutboundIpFirewallRule - One or more rules are invalid, duplicate another rule in the batch, or exceed a rule or port limit.\n\n* OutboundIpFirewallRuleAlreadyExists - A rule conflicts with an existing normalized host.",
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "x-ms-examples": {
+          "Create multiple outbound IP firewall rules example": {
+            "$ref": "./examples/platform/CreateOutboundIpFirewallRules.json"
+          }
+        }
+      }
+    },
+    "/workspaces/{workspaceId}/networking/communicationPolicy/outbound/ipFirewallRules/{ipFirewallRuleId}": {
+      "get": {
+        "summary": "Gets the specified outbound IP firewall rule.",
+        "description": "> [!NOTE]\n> Outbound IP Firewall Rules is currently in Preview ([learn more](/fabric/fundamentals/preview)).\n\nReturns the specified outbound IP firewall rule.\n\n## Permissions\n\nThe caller must have *viewer* or higher workspace role.\n\n## Required Delegated Scopes\n\nWorkspace.Read.All or Workspace.ReadWrite.All\n\n## Limitations\n\n- Outbound access protection must be enabled on the workspace. The workspace's network communication policy must have `outbound.publicAccessRules.defaultAction` set to `Deny`.\n\n## Microsoft Entra supported identities\n\nThis API supports the Microsoft [identities](/rest/api/fabric/articles/identity-support) listed in this section.\n\n| Identity | Support |\n|-|-|\n| User | Yes |\n| [Service principal](/entra/identity-platform/app-objects-and-service-principals#service-principal-object) and [Managed identities](/entra/identity/managed-identities-azure-resources/overview) | Yes |\n\n## Interface",
+        "tags": [
+          "Workspaces"
+        ],
+        "operationId": "Workspaces_GetOutboundIpFirewallRule",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "description": "The workspace ID.",
+            "type": "string",
+            "format": "uuid",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "ipFirewallRuleId",
+            "description": "The outbound IP firewall rule ID.",
+            "type": "string",
+            "format": "uuid",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "include",
+            "description": "A list of additional properties to include in the response. Multiple values can be specified as comma-separated values.",
+            "type": "array",
+            "collectionFormat": "csv",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Status"
+              ],
+              "x-ms-enum": {
+                "name": "OutboundIpFirewallRuleIncludeOption",
+                "modelAsString": true,
+                "values": [
+                  {
+                    "value": "Status",
+                    "description": "Includes the enforcement status and, when enforcement failed, the enforcement error code."
+                  }
+                ]
+              }
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "schema": {
+              "$ref": "./definitions/outboundIpFirewallRule.json#/definitions/OutboundIpFirewallRule"
+            }
+          },
+          "429": {
+            "description": "The service rate limit was exceeded. The server returns a `Retry-After` header indicating, in seconds, how long the client must wait before sending additional requests.",
+            "x-ms-error-response": true,
+            "headers": {
+              "Retry-After": {
+                "type": "integer",
+                "description": "The number of seconds to wait before retrying the request."
+              }
+            },
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "Common error codes:\n\n* OutboundIpFirewallRuleNotFound - The requested outbound IP firewall rule was not found.",
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "x-ms-examples": {
+          "Get an outbound IP firewall rule example": {
+            "$ref": "./examples/platform/GetOutboundIpFirewallRule.json"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Updates the specified outbound IP firewall rule.",
+        "description": "> [!NOTE]\n> Outbound IP Firewall Rules is currently in Preview ([learn more](/fabric/fundamentals/preview)).\n\nPartially updates the specified outbound IP firewall rule. Omitted fields remain unchanged. At least one of `host` or `ports` must be supplied. When `host` is supplied, `type` is also required and must match the new host. A successful update returns the rule to `Pending` enforcement until background reconciliation completes.\n\n## Permissions\n\nThe caller must have *admin* workspace role.\n\n## Required Delegated Scopes\n\nWorkspace.ReadWrite.All\n\n## Limitations\n\n- Outbound access protection must be enabled on the workspace. The workspace's network communication policy must have `outbound.publicAccessRules.defaultAction` set to `Deny`.\n\n## Microsoft Entra supported identities\n\nThis API supports the Microsoft [identities](/rest/api/fabric/articles/identity-support) listed in this section.\n\n| Identity | Support |\n|-|-|\n| User | Yes |\n| [Service principal](/entra/identity-platform/app-objects-and-service-principals#service-principal-object) and [Managed identities](/entra/identity/managed-identities-azure-resources/overview) | Yes |\n\n## Interface",
+        "tags": [
+          "Workspaces"
+        ],
+        "operationId": "Workspaces_UpdateOutboundIpFirewallRule",
+        "consumes": [
+          "application/json"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "description": "The workspace ID.",
+            "type": "string",
+            "format": "uuid",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "ipFirewallRuleId",
+            "description": "The outbound IP firewall rule ID.",
+            "type": "string",
+            "format": "uuid",
+            "required": true
+          },
+          {
+            "in": "body",
+            "name": "updateOutboundIpFirewallRuleRequest",
+            "description": "The request payload for updating an outbound IP firewall rule.",
+            "schema": {
+              "$ref": "./definitions/outboundIpFirewallRule.json#/definitions/UpdateOutboundIpFirewallRuleRequest"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully.",
+            "schema": {
+              "$ref": "./definitions/outboundIpFirewallRule.json#/definitions/OutboundIpFirewallRule"
+            }
+          },
+          "429": {
+            "description": "The service rate limit was exceeded. The server returns a `Retry-After` header indicating, in seconds, how long the client must wait before sending additional requests.",
+            "x-ms-error-response": true,
+            "headers": {
+              "Retry-After": {
+                "type": "integer",
+                "description": "The number of seconds to wait before retrying the request."
+              }
+            },
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "Common error codes:\n\n* InvalidOutboundIpFirewallRule - The request is empty or contains an invalid host, port specification, or type and host combination.\n\n* OutboundIpFirewallRuleAlreadyExists - The updated host conflicts with an existing rule.\n\n* OutboundIpFirewallRuleNotFound - The requested outbound IP firewall rule was not found.",
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "x-ms-examples": {
+          "Update an outbound IP firewall rule example": {
+            "$ref": "./examples/platform/UpdateOutboundIpFirewallRule.json"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Deletes the specified outbound IP firewall rule.",
+        "description": "> [!NOTE]\n> Outbound IP Firewall Rules is currently in Preview ([learn more](/fabric/fundamentals/preview)).\n\nDeletes the specified outbound IP firewall rule. The rule enters the `Deleting` enforcement state while its network configuration is removed, and the resource is removed from the collection.\n\n## Permissions\n\nThe caller must have *admin* workspace role.\n\n## Required Delegated Scopes\n\nWorkspace.ReadWrite.All\n\n## Limitations\n\n- Outbound access protection must be enabled on the workspace. The workspace's network communication policy must have `outbound.publicAccessRules.defaultAction` set to `Deny`.\n\n## Microsoft Entra supported identities\n\nThis API supports the Microsoft [identities](/rest/api/fabric/articles/identity-support) listed in this section.\n\n| Identity | Support |\n|-|-|\n| User | Yes |\n| [Service principal](/entra/identity-platform/app-objects-and-service-principals#service-principal-object) and [Managed identities](/entra/identity/managed-identities-azure-resources/overview) | Yes |\n\n## Interface",
+        "tags": [
+          "Workspaces"
+        ],
+        "operationId": "Workspaces_DeleteOutboundIpFirewallRule",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "description": "The workspace ID.",
+            "type": "string",
+            "format": "uuid",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "ipFirewallRuleId",
+            "description": "The outbound IP firewall rule ID.",
+            "type": "string",
+            "format": "uuid",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Request completed successfully."
+          },
+          "429": {
+            "description": "The service rate limit was exceeded. The server returns a `Retry-After` header indicating, in seconds, how long the client must wait before sending additional requests.",
+            "x-ms-error-response": true,
+            "headers": {
+              "Retry-After": {
+                "type": "integer",
+                "description": "The number of seconds to wait before retrying the request."
+              }
+            },
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          },
+          "default": {
+            "description": "Common error codes:\n\n* OutboundIpFirewallRuleNotFound - The requested outbound IP firewall rule was not found.",
+            "schema": {
+              "$ref": "../common/definitions.json#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "x-ms-examples": {
+          "Delete an outbound IP firewall rule example": {
+            "$ref": "./examples/platform/DeleteOutboundIpFirewallRule.json"
           }
         }
       }
