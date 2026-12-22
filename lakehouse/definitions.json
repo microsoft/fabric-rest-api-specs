@@ -1297,6 +1297,317 @@
         ]
       }
     },
+    "JobInstanceLineageNodes": {
+      "description": "A page of the authorization-filtered lineage graph evaluated for a refresh materialized lake views job instance. Continuation values are omitted on the last page.",
+      "type": "object",
+      "required": ["value"],
+      "allOf": [
+        {
+          "$ref": "../common/definitions.json#/definitions/PaginatedResponse"
+        }
+      ],
+      "properties": {
+        "value": {
+          "description": "The lineage nodes in this page. A node and its complete upstream array are never split across pages, but an upstream reference can identify a node on another page.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/JobInstanceLineageNode"
+          },
+          "readOnly": true
+        }
+      }
+    },
+    "JobInstanceLineageNode": {
+      "description": "A node in the graph evaluated for a refresh materialized lake views job instance. Optional properties with no value are omitted, not returned as null.",
+      "type": "object",
+      "required": [
+        "nodeType",
+        "fullyQualifiedName",
+        "upstream",
+        "matchesFilter",
+        "status"
+      ],
+      "discriminator": "nodeType",
+      "properties": {
+        "nodeType": {
+          "description": "The type of the lineage node.",
+          "$ref": "#/definitions/JobInstanceLineageNodeType",
+          "readOnly": true
+        },
+        "fullyQualifiedName": {
+          "description": "The canonical node identity in the `workspaceName.lakehouseName.schemaName.name` format, used by upstream references.",
+          "type": "string",
+          "readOnly": true
+        },
+        "upstream": {
+          "description": "The immediate visible upstream dependencies. Dependencies the caller cannot access are omitted; the array is empty when none are visible.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/JobInstanceLineageNodeReference"
+          },
+          "readOnly": true
+        },
+        "matchesFilter": {
+          "description": "Indicates whether the node directly matched the request filter. False identifies a node included only as upstream context. Without a filter, every returned node has this value set to true.",
+          "type": "boolean",
+          "readOnly": true
+        },
+        "status": {
+          "description": "The execution status within the selected run. Delta table and shortcut nodes are not refreshed by the run and always report Completed.",
+          "$ref": "#/definitions/JobInstanceLineageNodeStatus",
+          "readOnly": true
+        }
+      }
+    },
+    "MaterializedLakeViewLineageNode": {
+      "description": "A materialized lake view node with the latest lightweight execution details for the selected run.",
+      "type": "object",
+      "x-ms-discriminator-value": "MaterializedLakeView",
+      "allOf": [
+        {
+          "$ref": "#/definitions/JobInstanceLineageNode"
+        }
+      ],
+      "required": [
+        "lakehouseReference",
+        "schemaName",
+        "name",
+        "authoringLanguage"
+      ],
+      "properties": {
+        "lakehouseReference": {
+          "description": "A reference to the lakehouse that owns the node.",
+          "$ref": "../common/definitions.json#/definitions/ItemReference",
+          "readOnly": true
+        },
+        "schemaName": {
+          "description": "The schema that contains the materialized lake view.",
+          "type": "string",
+          "readOnly": true
+        },
+        "name": {
+          "description": "The materialized lake view name within its schema.",
+          "type": "string",
+          "readOnly": true
+        },
+        "authoringLanguage": {
+          "description": "The language used to author the materialized lake view.",
+          "$ref": "#/definitions/JobInstanceLineageAuthoringLanguage",
+          "readOnly": true
+        },
+        "notebookReference": {
+          "description": "A reference to the Fabric notebook that defines the materialized lake view. Omitted when unavailable.",
+          "$ref": "../common/definitions.json#/definitions/ItemReference",
+          "readOnly": true
+        },
+        "startedDateTime": {
+          "description": "The node start time, omitted when the node did not start, in UTC, using the YYYY-MM-DDTHH:mm:ssZ format.",
+          "type": "string",
+          "readOnly": true
+        },
+        "endedDateTime": {
+          "description": "The terminal time, omitted before the node reaches a terminal state, in UTC, using the YYYY-MM-DDTHH:mm:ssZ format.",
+          "type": "string",
+          "readOnly": true
+        },
+        "durationMs": {
+          "description": "The non-negative execution duration in milliseconds. Omitted when unavailable.",
+          "type": "integer",
+          "format": "int64",
+          "minimum": 0,
+          "readOnly": true
+        },
+        "errorSource": {
+          "description": "The source of the node execution error. Omitted when there is no error.",
+          "$ref": "#/definitions/JobInstanceLineageErrorSource",
+          "readOnly": true
+        },
+        "errorCode": {
+          "description": "The workload or system error code. Omitted when there is no error.",
+          "type": "string",
+          "readOnly": true
+        },
+        "errorMessage": {
+          "description": "The error description. Omitted when there is no error.",
+          "type": "string",
+          "readOnly": true
+        }
+      }
+    },
+    "DeltaTableLineageNode": {
+      "description": "A managed Delta table source node. Its status is always Completed and it has no execution timing or error fields.",
+      "type": "object",
+      "x-ms-discriminator-value": "DeltaTable",
+      "allOf": [
+        {
+          "$ref": "#/definitions/JobInstanceLineageNode"
+        }
+      ],
+      "required": ["lakehouseReference", "schemaName", "name"],
+      "properties": {
+        "lakehouseReference": {
+          "description": "A reference to the lakehouse that owns the node.",
+          "$ref": "../common/definitions.json#/definitions/ItemReference",
+          "readOnly": true
+        },
+        "schemaName": {
+          "description": "The schema that contains the Delta table.",
+          "type": "string",
+          "readOnly": true
+        },
+        "name": {
+          "description": "The Delta table name within its schema.",
+          "type": "string",
+          "readOnly": true
+        }
+      }
+    },
+    "ShortcutLineageNode": {
+      "description": "A shortcut source node. Its status is always Completed and it has no execution timing or error fields.",
+      "type": "object",
+      "x-ms-discriminator-value": "Shortcut",
+      "allOf": [
+        {
+          "$ref": "#/definitions/JobInstanceLineageNode"
+        }
+      ],
+      "required": ["lakehouseReference", "schemaName", "name"],
+      "properties": {
+        "lakehouseReference": {
+          "description": "A reference to the lakehouse that owns the node.",
+          "$ref": "../common/definitions.json#/definitions/ItemReference",
+          "readOnly": true
+        },
+        "schemaName": {
+          "description": "The schema that contains the shortcut.",
+          "type": "string",
+          "readOnly": true
+        },
+        "name": {
+          "description": "The shortcut name within its schema.",
+          "type": "string",
+          "readOnly": true
+        }
+      }
+    },
+    "JobInstanceLineageNodeReference": {
+      "description": "A reference to an immediate visible upstream dependency, identified by its fully qualified name and owning lakehouse.",
+      "type": "object",
+      "required": ["nodeType", "fullyQualifiedName", "lakehouseReference"],
+      "properties": {
+        "nodeType": {
+          "description": "The type of the referenced node.",
+          "$ref": "#/definitions/JobInstanceLineageNodeType",
+          "readOnly": true
+        },
+        "fullyQualifiedName": {
+          "description": "The fully qualified name of the referenced node, which can appear on another page.",
+          "type": "string",
+          "readOnly": true
+        },
+        "lakehouseReference": {
+          "description": "A reference to the lakehouse that owns the referenced node.",
+          "$ref": "../common/definitions.json#/definitions/ItemReference",
+          "readOnly": true
+        }
+      }
+    },
+    "JobInstanceLineageNodeType": {
+      "description": "The type of a job instance lineage node. Additional `JobInstanceLineageNodeType` types may be added over time.",
+      "type": "string",
+      "enum": ["MaterializedLakeView", "DeltaTable", "Shortcut"],
+      "x-ms-enum": {
+        "name": "JobInstanceLineageNodeType",
+        "modelAsString": true,
+        "values": [
+          {
+            "value": "MaterializedLakeView",
+            "description": "The node is a materialized lake view."
+          },
+          {
+            "value": "DeltaTable",
+            "description": "The node is a managed Delta table source."
+          },
+          {
+            "value": "Shortcut",
+            "description": "The node is a shortcut source."
+          }
+        ]
+      }
+    },
+    "JobInstanceLineageErrorSource": {
+      "description": "The source of a job instance lineage error. Additional `JobInstanceLineageErrorSource` types may be added over time.",
+      "type": "string",
+      "enum": ["User", "System"],
+      "x-ms-enum": {
+        "name": "JobInstanceLineageErrorSource",
+        "modelAsString": true,
+        "values": [
+          {
+            "value": "User",
+            "description": "The failure was caused by user-controlled definitions, data, or configuration."
+          },
+          {
+            "value": "System",
+            "description": "The failure was caused by the service or platform."
+          }
+        ]
+      }
+    },
+    "JobInstanceLineageNodeStatus": {
+      "description": "The execution status of a node within the selected run. Additional `JobInstanceLineageNodeStatus` types may be added over time.",
+      "type": "string",
+      "enum": ["NotStarted", "InProgress", "Completed", "Failed", "Cancelled", "Skipped"],
+      "x-ms-enum": {
+        "name": "JobInstanceLineageNodeStatus",
+        "modelAsString": true,
+        "values": [
+          {
+            "value": "NotStarted",
+            "description": "The node has not started and may still execute."
+          },
+          {
+            "value": "InProgress",
+            "description": "The node is currently executing."
+          },
+          {
+            "value": "Completed",
+            "description": "The node completed successfully. Source nodes always report this status."
+          },
+          {
+            "value": "Failed",
+            "description": "The node execution failed."
+          },
+          {
+            "value": "Cancelled",
+            "description": "The node execution was cancelled."
+          },
+          {
+            "value": "Skipped",
+            "description": "The service decided not to execute the node, for example because an upstream dependency failed or no refresh was needed."
+          }
+        ]
+      }
+    },
+    "JobInstanceLineageAuthoringLanguage": {
+      "description": "The authoring language of a materialized lake view. Additional `JobInstanceLineageAuthoringLanguage` types may be added over time.",
+      "type": "string",
+      "enum": ["Sql", "PySpark"],
+      "x-ms-enum": {
+        "name": "JobInstanceLineageAuthoringLanguage",
+        "modelAsString": true,
+        "values": [
+          {
+            "value": "Sql",
+            "description": "The materialized lake view is authored using SQL."
+          },
+          {
+            "value": "PySpark",
+            "description": "The materialized lake view is authored using PySpark."
+          }
+        ]
+      }
+    },
     "RefreshMaterializedLakeViewsExecutionData": {
       "description": "The execution data for the refresh materialized lake views.",
       "type": "object",
